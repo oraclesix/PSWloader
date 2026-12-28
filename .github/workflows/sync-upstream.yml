@@ -1,0 +1,36 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    # Daily at 00:00 UTC (08:00 Beijing Time)
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync default branch with upstream
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+        run: |
+          gh api \
+            --method POST \
+            -H "Accept: application/vnd.github+json" \
+            "repos/${{ github.repository }}/merge-upstream" \
+            -f branch="main"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+          fetch-depth: 0
+
+      - name: Sync upstream tags
+        run: |
+          git remote add upstream "https://github.com/mr-Native/PSWloader.git"
+          git fetch upstream --tags
+          git push origin --tags
